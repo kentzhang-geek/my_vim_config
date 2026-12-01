@@ -1183,7 +1183,8 @@ function UtilityMenu()
 		-- 'qgrep search',
 		-- 'qgrep files',
 		'quick zoekt search',
-		'zoekt prefix',
+		'zoekt repo select',
+		'zoekt search filter',
 		'quick zoekt lookup',
 		'zoekt search',
 		'zoekt lookup',
@@ -1291,8 +1292,10 @@ function UtilityMenu()
 		vim.cmd('QgrepFiles')
 	elseif sel == 'quick zoekt search' then
 		vim.cmd('ZoektSearch')
-	elseif sel == 'zoekt prefix' then
-		vim.cmd('ZoektSetQueryPrefix')
+	elseif sel == 'zoekt repo select' then
+		vim.cmd('ZoektSelectRepo')
+	elseif sel == 'zoekt search filter' then
+		vim.cmd('ZoektSetSearchFilter')
 	elseif sel == 'quick zoekt lookup' then
 		vim.cmd('ZoektSearch ' .. word)
 	elseif sel == 'zoekt search' then
