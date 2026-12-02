@@ -67,7 +67,6 @@ require('lazy').setup({
 		end,
 	},
 	-- For NVim completion
-	'neovim/nvim-lspconfig',
 	-- blink.cmp
 	{
 		'saghen/blink.cmp',
@@ -206,12 +205,9 @@ require('lazy').setup({
 				dependencies = {
 					"nvim-lua/plenary.nvim",
 					"MunifTanjim/nui.nvim",
+					{ "ColinKennedy/mega.cmdparse", dependencies = { "ColinKennedy/mega.logging" } },
 					--- The below dependencies are optional,
-					"nvim-mini/mini.pick", -- for file_selector provider mini.pick
 					"nvim-telescope/telescope.nvim", -- for file_selector provider telescope
-					"ibhagwan/fzf-lua", -- for file_selector provider fzf
-					"stevearc/dressing.nvim", -- for input provider dressing
-					"folke/snacks.nvim", -- for input provider snacks
 					"nvim-tree/nvim-web-devicons", -- or echasnovski/mini.icons
 					"zbirenbaum/copilot.lua", -- for providers='copilot'
 					{
@@ -671,17 +667,19 @@ vim.cmd('set clipboard+=unnamedplus')
 local colors = require("tokyonight.colors").setup()
 
 require("scrollbar").setup({
-	handle     = {
-		color  = colors.blue0,
+	marks = {
+		Search = { highlight = { fg = colors.orange } },
+		Error  = { highlight = { fg = colors.error } },
+		Warn   = { highlight = { fg = colors.warning } },
+		Info   = { highlight = { fg = colors.info } },
+		Hint   = { highlight = { fg = colors.hint } },
+		Misc   = { highlight = { fg = colors.purple } },
 	},
-	marks      = {
-		Search = { color = colors.orange },
-		Error  = { color = colors.error },
-		Warn   = { color = colors.warning },
-		Info   = { color = colors.info },
-		Hint   = { color = colors.hint },
-		Misc   = { color = colors.purple },
-	}
+	scrollbar = {
+		thumb = {
+			highlight = { bg = colors.blue0 },
+		},
+	},
 })
 
 -- move easy
@@ -690,8 +688,8 @@ local nivmode = {'n', 'i', 'v'}
 local nleader = '<leader>'
 local ileader = '<M-,>'
 
-vim.keymap.set(nimode, '<M-Up>', '#')
-vim.keymap.set(nimode, '<M-Down>', '*')
+vim.keymap.set('n', '<M-Up>', '#')
+vim.keymap.set('n', '<M-Down>', '*')
 vim.keymap.set('n', '<c-p>', '#')
 vim.keymap.set('n', '<c-n>', '*')
 
@@ -1163,6 +1161,7 @@ function ZoektMenu(word)
 	word = word or vim.fn.expand('<cword>')
 	vim.ui.select({
 		'zoekt search',
+		'zoekt files',
 		'zoekt lookup',
 		'zoekt lookup (case-insensitive)',
 		'quick zoekt search',
@@ -1177,6 +1176,8 @@ function ZoektMenu(word)
 	}, function(sel)
 		if sel == 'zoekt search' then
 			vim.cmd('ZoektSearchBuffer')
+		elseif sel == 'zoekt files' then
+			vim.cmd('ZoektFiles')
 		elseif sel == 'zoekt lookup' then
 			vim.cmd('ZoektSearchBuffer ' .. word)
 		elseif sel == 'zoekt lookup (case-insensitive)' then
@@ -1392,16 +1393,3 @@ vim.keymap.set("i", "<C-BS>", "<C-W>")
 vim.keymap.set('n', '<C-Tab>', ':bnext<CR>')
 vim.keymap.set('n', '<C-Pagedown>', ':bnext<CR>')
 vim.keymap.set('n', '<C-Pageup>', ':bprevious<CR>')
-
--- Close all zoekt buffers
-vim.api.nvim_create_user_command('ZoektCloseAll', function()
-	local buffers = vim.api.nvim_list_bufs()
-	local closed_count = 0
-	for _, buf in ipairs(buffers) do
-		if vim.api.nvim_buf_is_valid(buf) and vim.api.nvim_buf_get_option(buf, 'filetype') == 'zoekt' then
-			vim.api.nvim_buf_delete(buf, { force = true })
-			closed_count = closed_count + 1
-		end
-	end
-	print("Closed " .. closed_count .. " zoekt buffers.")
-end, { desc = 'Close all zoekt buffers' })
