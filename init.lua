@@ -540,6 +540,14 @@ require('lazy').setup({
 				{ "<leader>pt", desc = "Copy absolute path" },
 				{ "<leader>mm", desc = "Utility menu" },
 				{ "<leader>lg", desc = "LazyGit" },
+				{ "<leader>z", group = "Zoekt" },
+				{ "<leader>zm", desc = "Zoekt menu" },
+				{ "<leader>zs", desc = "Quick ZoektSearchBuffer" },
+				{ "<leader>zq", desc = "Quick ZoektSearch" },
+				{ "<leader>zl", desc = "Quick Zoekt Lookup (case-insensitive)" },
+				{ "<leader>zr", desc = "ZoektSelectRepo" },
+				{ "<leader>zf", desc = "ZoektSetSearchFilter" },
+				{ "<leader>zc", desc = "ZoektCloseAll" },
 				{ "<leader>?", desc = "Buffer local keymaps" },
 
 				-- Space key group (vim-highlighter)
@@ -560,7 +568,18 @@ require('lazy').setup({
 })
 
 -- for airline statusline
-vim.g.airline_section_c = '%F'
+function _G.ZoektStatusline()
+	local ok, zoekt = pcall(require, 'zoektnvim')
+	if not ok or not zoekt.statusline then
+		return ''
+	end
+	local text = zoekt.statusline()
+	if text ~= '' then
+		return ' ' .. text
+	end
+	return ''
+end
+vim.g.airline_section_c = '%F%{v:lua.ZoektStatusline()}'
 vim.g.airline_exclude_filetypes = { 'Avante', 'AvanteInput', 'AvanteSelectedFiles', 'notify', 'noice', 'NvimTree', 'neo-tree', 'dashboard', 'help', 'qf' }
 vim.g.airline_exclude_preview = 1
 
@@ -1140,6 +1159,50 @@ function AvanteMenu()
 	end)
 end
 
+function ZoektMenu(word)
+	word = word or vim.fn.expand('<cword>')
+	vim.ui.select({
+		'zoekt search',
+		'zoekt lookup',
+		'zoekt lookup (case-insensitive)',
+		'quick zoekt search',
+		'quick zoekt lookup',
+		'zoekt repo select',
+		'zoekt list repos',
+		'zoekt search filter',
+		'zoekt config',
+		'zoekt close all buffers',
+	}, {
+		prompt = 'Zoekt',
+	}, function(sel)
+		if sel == 'zoekt search' then
+			vim.cmd('ZoektSearchBuffer')
+		elseif sel == 'zoekt lookup' then
+			vim.cmd('ZoektSearchBuffer ' .. word)
+		elseif sel == 'zoekt lookup (case-insensitive)' then
+			if word and word ~= '' then
+				require('zoektnvim').search_code_buffer('case:no ' .. word:lower())
+			else
+				vim.notify('No word under cursor', vim.log.levels.WARN)
+			end
+		elseif sel == 'quick zoekt search' then
+			vim.cmd('ZoektSearch')
+		elseif sel == 'quick zoekt lookup' then
+			vim.cmd('ZoektSearch ' .. word)
+		elseif sel == 'zoekt repo select' then
+			vim.cmd('ZoektSelectRepo')
+		elseif sel == 'zoekt list repos' then
+			vim.cmd('ZoektListRepos')
+		elseif sel == 'zoekt search filter' then
+			vim.cmd('ZoektSetSearchFilter')
+		elseif sel == 'zoekt config' then
+			vim.cmd('ZoektConfig')
+		elseif sel == 'zoekt close all buffers' then
+			vim.cmd('ZoektCloseAll')
+		end
+	end)
+end
+
 -- Utilities shortcuts
 function UtilityMenu() 
 	local word = vim.fn.expand('<cword>')
@@ -1160,6 +1223,7 @@ function UtilityMenu()
 		'lsp submenu',
 		'avante submenu',
 		'avante snippets',
+		'zoekt submenu',
 		'file browser',
 		'live grep',
 		'fuzzy lines',
@@ -1182,13 +1246,6 @@ function UtilityMenu()
 		'register neovide git difftool',
 		-- 'qgrep search',
 		-- 'qgrep files',
-		'quick zoekt search',
-		'zoekt repo select',
-		'zoekt search filter',
-		'quick zoekt lookup',
-		'zoekt search',
-		'zoekt lookup',
-		'zoekt close all buffers',
 		'enable fold',
 		'install nerd font',
 		'key bindings help',
@@ -1231,6 +1288,8 @@ function UtilityMenu()
 		AvanteMenu()
 	elseif sel == 'avante snippets' then
 		AvanteSnippetMenu()
+	elseif sel == 'zoekt submenu' then
+		ZoektMenu(word)
 	elseif sel == 'file browser' then
 		FileBrowser(file_path)
 	elseif sel == 'live grep' then
@@ -1290,20 +1349,6 @@ function UtilityMenu()
 		vim.cmd('QgrepSearch')
 	elseif sel == 'qgrep files' then
 		vim.cmd('QgrepFiles')
-	elseif sel == 'quick zoekt search' then
-		vim.cmd('ZoektSearch')
-	elseif sel == 'zoekt repo select' then
-		vim.cmd('ZoektSelectRepo')
-	elseif sel == 'zoekt search filter' then
-		vim.cmd('ZoektSetSearchFilter')
-	elseif sel == 'quick zoekt lookup' then
-		vim.cmd('ZoektSearch ' .. word)
-	elseif sel == 'zoekt search' then
-		vim.cmd('ZoektSearchBuffer')
-	elseif sel == 'zoekt lookup' then
-		vim.cmd('ZoektSearchBuffer ' .. word)
-	elseif sel == 'zoekt close all buffers' then
-		vim.cmd('ZoektCloseAll')
 	elseif sel == 'install nerd font' then
 		CheckAndInstallNerdFont()
 	elseif sel == 'key bindings help' then
@@ -1316,6 +1361,22 @@ end
 vim.keymap.set('n', nleader .. 'mm', function() UtilityMenu() end)
 -- register UtilityMenu to Telescope
 vim.api.nvim_create_user_command('MyMenu', UtilityMenu, {})
+
+-- For Zoekt
+vim.keymap.set('n', nleader .. 'zm', function() ZoektMenu() end, { desc = 'Zoekt menu' })
+vim.keymap.set('n', nleader .. 'zs', ':ZoektSearchBuffer<CR>', { desc = 'Quick ZoektSearchBuffer' })
+vim.keymap.set('n', nleader .. 'zq', ':ZoektSearch<CR>', { desc = 'Quick ZoektSearch' })
+vim.keymap.set('n', nleader .. 'zl', function()
+	local word = vim.fn.expand('<cword>')
+	if word and word ~= '' then
+		require('zoektnvim').search_code_buffer('case:no ' .. word:lower())
+	else
+		vim.notify('No word under cursor', vim.log.levels.WARN)
+	end
+end, { desc = 'Quick Zoekt Lookup (case-insensitive)' })
+vim.keymap.set('n', nleader .. 'zr', ':ZoektSelectRepo<CR>', { desc = 'ZoektSelectRepo' })
+vim.keymap.set('n', nleader .. 'zf', ':ZoektSetSearchFilter<CR>', { desc = 'ZoektSetSearchFilter' })
+vim.keymap.set('n', nleader .. 'zc', ':ZoektCloseAll<CR>', { desc = 'ZoektCloseAll' })
 
 -- for tab indenting
 local opts = { noremap = true, silent = true }

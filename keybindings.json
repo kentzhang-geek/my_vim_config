@@ -41,6 +41,13 @@
         ",pt              Copy absolute path",
         ",mm              Utility menu",
         ",lg              LazyGit",
+        ",zm              Zoekt menu",
+        ",zs              Quick ZoektSearchBuffer",
+        ",zq              Quick ZoektSearch",
+        ",zl              Quick Zoekt Lookup (case-insensitive)",
+        ",zr              ZoektSelectRepo",
+        ",zf              ZoektSetSearchFilter",
+        ",zc              ZoektCloseAll",
         ",hk              Show this help",
         ",?               Buffer local keymaps (which-key)"
     ]
